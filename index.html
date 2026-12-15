@@ -937,7 +937,8 @@ svg { display: block; }
 .status { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 6px 0 22px; font-weight: 600; font-size: 15px; text-align: center; }
 #done .acts { margin-top: 0; }
 
-
+.ticket.can-tear .tear .dots { animation: tearBlink 1s ease-in-out infinite; }
+@keyframes tearBlink { 0%, 100% { border-top-color: rgba(18,63,58,.2); } 50% { border-top-color: #E0353B; } }
 </style>
 </head>
 <body>
@@ -1063,7 +1064,7 @@ svg { display: block; }
                       <div class="tf"><span class="label" data-r="text">LOCATION</span><b data-r="text" data-k data-venue></b></div>
                       <div class="tf"><span class="label" data-r="text">DATE</span><b data-r="text" data-k data-date></b></div>
                       <div class="tf"><span class="label" data-r="text">TIME</span><b data-r="text" data-k data-time></b></div>
-                      <div class="tf"><span class="label" data-r="text">PROJECT NO.</span><b data-r="text" dir="ltr">SW-23</b></div>
+                      <div class="tf"><span class="label" data-r="text">PROJECT NO.</span><b data-r="text" dir="ltr">SE-23</b></div>
                     </div>
                     <span class="tstamp" id="stamp">حضور مؤكد</span>
                   </div>
@@ -1550,6 +1551,28 @@ window.YUSR_CONFIG = {
       s.connect(fl).connect(g).connect(AC.destination); s.start();
     } catch (e) {}
   }
+
+    function rip(dur, gain) {
+    if (!AC) return;
+    try {
+      const sr = AC.sampleRate, n = Math.floor(sr * dur), b = AC.createBuffer(1, n, sr), d = b.getChannelData(0);
+      let env = 0;
+      for (let i = 0; i < n; i++) {
+        if (Math.random() < 0.006) env = 0.5 + Math.random() * 0.5;
+        env *= 0.9975;
+        const fade = Math.min(1, i / (sr * 0.01)) * Math.pow(1 - i / n, 0.6);
+        d[i] = (Math.random() * 2 - 1) * (0.18 + env) * fade;
+      }
+      const src = AC.createBufferSource(), hp = AC.createBiquadFilter(), lp = AC.createBiquadFilter(), pk = AC.createBiquadFilter(), g = AC.createGain();
+      src.buffer = b;
+      hp.type = 'highpass'; hp.frequency.value = 700;
+      pk.type = 'peaking'; pk.frequency.value = 2600; pk.Q.value = 0.9; pk.gain.value = 7;
+      lp.type = 'lowpass'; lp.frequency.value = 8000;
+      g.gain.value = gain;
+      src.connect(hp).connect(pk).connect(lp).connect(g).connect(AC.destination); src.start();
+    } catch (e) {}
+  }
+  
   function beep() {
     if (!AC) return;
     try { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'square'; o.frequency.value = 880; g.gain.value = .025; o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + .03); } catch (e) {}
@@ -1811,6 +1834,7 @@ window.YUSR_CONFIG = {
     if (state.rsvp === 'yes') return finish(false);
     if (state.rsvp === 'no') return declined();
     show($('#tearUi'), true); ready = true;
+    ticket.classList.add('can-tear');
   }
 
   /* ---- Tear the stub: the guest drags it to the LEFT with their own finger until it rips off ---- */
@@ -1829,7 +1853,7 @@ window.YUSR_CONFIG = {
     if (v === p) return;
     p = v;
     const step = Math.floor(p * 12);
-    if (step > lastStep) { lastStep = step; noise(.09, 1700 + Math.random() * 600, .3); vibrate(8); }
+    if (step > lastStep) { lastStep = step; rip(.14 + Math.random() * .08, .55); vibrate(8); }
     $('#hint').innerHTML = p < 1 ? (p < .5 ? 'كمّل السحب إلى اليسار…' : 'باقي شوي… كمّل') : 'تم';
     if (p >= 1) { drag = null; stub.classList.remove('is-drag'); finish(true); }
   }
@@ -1862,8 +1886,9 @@ window.YUSR_CONFIG = {
 
   async function finish(animate) {
     done = true; ready = false; state.rsvp = 'yes'; save();
+    ticket.classList.remove('can-tear');
     show($('#tearUi'), false);
-    if (animate) { stub.style.setProperty('--from', stub.style.transform || 'none'); stub.classList.add('fall'); noise(.3, 1200, .45); vibrate(25); await wait(650); }
+    if (animate) { stub.style.setProperty('--from', stub.style.transform || 'none'); stub.classList.add('fall'); rip(.55, .9); vibrate(25); await wait(650); }
     stub.hidden = true; $('#tear').hidden = true;
     tmain.classList.add('is-torn');
     ticket.classList.add('revealed');                    // the ticket details appear once the stub is off
@@ -1876,6 +1901,7 @@ window.YUSR_CONFIG = {
   }
   function declined() {
     stopHold(); ready = false;
+    ticket.classList.remove('can-tear');
     show($('#tearUi'), false); $('#tzone').hidden = true; show($('#decl'), true);
   }
   $('#no').addEventListener('click', () => { state.rsvp = 'no'; save(); declined(); });
@@ -1884,6 +1910,7 @@ window.YUSR_CONFIG = {
     show($('#decl'), false); $('#tzone').hidden = false;
     p = 0; pull = 0; lastStep = 0; paint(); $('#hint').innerHTML = HINT;
     show($('#tearUi'), true); ready = true;
+    ticket.classList.add('can-tear');
   });
   $('#btn-replay').addEventListener('click', () => {
     delete state.seat; delete state.issued; delete state.rsvp; save();
@@ -1963,7 +1990,7 @@ window.YUSR_CONFIG = {
     const wasHidden = zone.hidden; zone.hidden = false;
     const cl = ticket.cloneNode(true);
     cl.removeAttribute('id'); cl.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
-    cl.classList.add('revealed'); cl.classList.remove('shake');
+    cl.classList.add('revealed'); cl.classList.remove('shake', 'can-tear');
     Object.assign(cl.style, { position: 'absolute', left: '0', top: '0', width: '100%', transform: 'none', transition: 'none', filter: 'none', visibility: 'hidden', pointerEvents: 'none' });
     cl.querySelector('.tmain').classList.remove('is-torn');
     const st = cl.querySelector('.tstub'); st.hidden = false; st.classList.remove('fall', 'is-drag'); st.style.transform = '';
