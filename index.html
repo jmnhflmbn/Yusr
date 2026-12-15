@@ -2027,7 +2027,7 @@ window.YUSR_CONFIG = {
       }
     }
     // the two half-circle notches at the perforation
-    x.globalCompositeOperation = 'destination-out';
+        x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000';
     [0, cv.width].forEach((cx) => { x.beginPath(); x.arc(cx, cutY, notch, 0, Math.PI * 2); x.fill(); });
     x.globalCompositeOperation = 'source-over';
     return cv;
