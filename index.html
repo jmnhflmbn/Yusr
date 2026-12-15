@@ -1267,7 +1267,7 @@ window.YUSR_CONFIG = {
   /* ------------------------------------------------------------------
      3. Fill dynamic text
      ------------------------------------------------------------------ */
-    function journeyId() { return 'YUSR - SW-23'; }
+  function journeyId() { return (J.idPrefix || 'YUSR') + ' - ' + hash((guest.name || 'guest') + '|' + (state.seat || '')).toString(16).toUpperCase().padStart(8, '0').slice(0, 7); }
   function setText(sel, value) { $$(sel).forEach((el) => { el.textContent = value; }); }
 
   function logoMarkup() {
