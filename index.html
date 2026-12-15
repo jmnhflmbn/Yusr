@@ -1981,6 +1981,12 @@ window.YUSR_CONFIG = {
     const w = tc.width * k, h = tc.height * k, l = (W - w) / 2, t = (H - h) / 2;
     x.save(); x.shadowColor = 'rgba(18,63,58,.28)'; x.shadowBlur = 60; x.shadowOffsetY = 26;
     x.drawImage(tc, l, t, w, h); x.restore();
+        if (tc.cutY) {
+      [l, l + w].forEach((cx) => {
+        x.save(); x.beginPath(); x.arc(cx, t + tc.cutY * k, tc.notchR * k + 1, 0, Math.PI * 2); x.clip();
+        x.drawImage(bg, 0, 0, W, H); x.restore();
+      });
+        }
     return cv;
   }
   async function paintTicket(cl) {
@@ -2027,9 +2033,11 @@ window.YUSR_CONFIG = {
       }
     }
     // the two half-circle notches at the perforation
-        x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000';
+    x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000';
     [0, cv.width].forEach((cx) => { x.beginPath(); x.arc(cx, cutY, notch, 0, Math.PI * 2); x.fill(); });
     x.globalCompositeOperation = 'source-over';
+    cv.cutY = cutY; cv.notchR = notch;
+    return cv;
     return cv;
   }
   // Every word is drawn exactly where the browser placed it (keeps tatweel, spacing and alignment)
